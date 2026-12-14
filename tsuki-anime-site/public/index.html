@@ -1,0 +1,1032 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tsuki Anime</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ffe9b8'/%3E%3Ccircle cx='22' cy='12' r='11' fill='%23120d2e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Unbounded:wght@500;700;800&display=swap">
+<style>
+  /* Layout concept: a fixed anime night scene (moon, torii, city, sakura) sits behind a dark glass library; the headline owns the top-left sky, the poster grid scrolls over the dimmed horizon. */
+  :root {
+    --bg: #0a0820;
+    --bg-2: #150f33;
+    --ink: #f4effc;
+    --muted: #b9b0d6;
+    --line: rgba(255, 255, 255, 0.14);
+    --sakura: #ff8fb8;
+    --sakura-deep: #e2457f;
+    --moon: #ffe9b8;
+    --panel: rgba(16, 12, 40, 0.66);
+    --danger: #ff6b7d;
+    --font-display: 'Unbounded', 'Trebuchet MS', sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  [hidden] { display: none !important; }
+  body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top, 0px);
+    z-index: 10;
+    background: rgba(9, 7, 30, 0.8);
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--moon); outline-offset: 3px; }
+
+  /* Scene */
+  .scene { position: fixed; inset: 0; z-index: 0; background: var(--bg); overflow: hidden; }
+  .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(8, 6, 28, 0.12) 0%, rgba(8, 6, 28, 0.5) 45%, rgba(8, 6, 28, 0.86) 100%);
+  }
+  .star { animation: tw 3.2s ease-in-out infinite alternate; }
+  @keyframes tw { from { opacity: 0.25; } to { opacity: 1; } }
+  .petals { position: fixed; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .petal {
+    position: absolute;
+    top: -6vh;
+    left: var(--x);
+    width: var(--s);
+    height: calc(var(--s) * 0.78);
+    background: linear-gradient(135deg, #ffd3e4, #ff8fb8);
+    border-radius: 100% 0 100% 0;
+    opacity: 0.8;
+    animation: fall var(--d) linear var(--delay) infinite;
+  }
+  @keyframes fall {
+    0% { transform: translate3d(0, -8vh, 0) rotate(0deg); }
+    50% { transform: translate3d(calc(var(--drift) * 0.5 * -1), 55vh, 0) rotate(260deg); }
+    100% { transform: translate3d(var(--drift), 112vh, 0) rotate(540deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .petals { display: none; }
+    .star { animation: none; }
+    * { scroll-behavior: auto !important; transition: none !important; }
+  }
+
+  /* Page */
+  .page { position: relative; z-index: 2; min-height: 100vh; }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .top {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 20;
+    background: rgba(9, 7, 30, 0.8);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-block: 12px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; margin-right: auto; }
+  .logo svg { width: 30px; height: 30px; flex: none; }
+  .logo b { font-family: var(--font-display); font-weight: 800; letter-spacing: 0.12em; font-size: 1.05rem; }
+  .logo span { font-size: 0.72rem; letter-spacing: 0.3em; color: var(--sakura); text-transform: uppercase; font-weight: 700; }
+  .search { order: 3; flex: 1 1 100%; min-width: 0; }
+  .search input {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .search input::placeholder { color: var(--muted); }
+  @media (min-width: 720px) {
+    .search { order: 0; flex: 0 1 320px; }
+    .logo { margin-right: 0; }
+    .top .spacer { flex: 1; }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.08);
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.16); transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.55; cursor: default; transform: none; }
+  .btn.primary { background: var(--sakura); color: #230a1d; border-color: transparent; }
+  .btn.primary:hover { background: #ffa5c6; }
+  .btn.danger { color: var(--danger); border-color: rgba(255, 107, 125, 0.45); background: transparent; }
+  .btn.danger.armed { background: var(--danger); color: #2b0710; }
+
+  .hero { padding-block: clamp(44px, 9vw, 112px) clamp(36px, 7vw, 84px); }
+  .eyebrow { font-size: 0.78rem; letter-spacing: 0.26em; text-transform: uppercase; color: var(--sakura); font-weight: 700; margin: 0 0 16px; }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(2.1rem, 7.4vw, 4.7rem);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    margin: 0 0 20px;
+    max-width: 12ch;
+    text-wrap: balance;
+    text-shadow: 0 4px 40px rgba(10, 6, 40, 0.7);
+  }
+  h1 em { font-style: normal; color: var(--moon); text-shadow: 0 0 36px rgba(255, 233, 184, 0.55); }
+  .lede { max-width: 46ch; font-size: 1.1rem; color: #e3dcf5; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .stats { margin: 26px 0 0; color: var(--muted); font-size: 0.9rem; letter-spacing: 0.04em; }
+
+  .library { padding-block: 12px 72px; }
+  .lib-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 20px; margin-bottom: 18px; }
+  h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; margin: 0; letter-spacing: -0.01em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+  .chip {
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.06);
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .chip[aria-pressed="true"] { background: var(--moon); color: #2a1b05; border-color: transparent; font-weight: 700; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 24px 16px; }
+  .card { display: block; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; min-width: 0; }
+  .poster {
+    position: relative;
+    aspect-ratio: 2 / 3;
+    max-width: 100%;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: linear-gradient(160deg, hsl(var(--h) 55% 34%), hsl(calc(var(--h) + 50) 65% 14%));
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .poster .ini {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 2.6rem;
+    color: rgba(255, 255, 255, 0.82);
+  }
+  .card:hover .poster, .card:focus-visible .poster { transform: translateY(-5px); box-shadow: 0 18px 40px rgba(255, 143, 184, 0.28); }
+  .badge {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(8, 6, 28, 0.78);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .play {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--sakura);
+    opacity: 0;
+    transform: scale(0.8);
+    transition: 0.2s;
+  }
+  .play::after { content: ""; position: absolute; left: 16px; top: 11px; border-left: 14px solid #230a1d; border-top: 9px solid transparent; border-bottom: 9px solid transparent; }
+  .card:hover .play, .card:focus-visible .play { opacity: 1; transform: none; }
+  .card h3 { margin: 10px 0 2px; font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .card p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+  .ghost { aspect-ratio: 2 / 3; border: 1.5px dashed rgba(255, 255, 255, 0.22); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+  .empty {
+    grid-column: 1 / -1;
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    max-width: 620px;
+  }
+  .empty h3 { font-family: var(--font-display); font-size: 1.2rem; margin: 0 0 8px; }
+  .empty p { margin: 0 0 16px; color: #d7cfee; }
+  .note { color: var(--muted); font-size: 0.88rem; margin: 20px 0 0; }
+
+  footer { border-top: 1px solid var(--line); background: rgba(8, 6, 28, 0.7); }
+  footer .wrap { padding-block: 22px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; color: var(--muted); font-size: 0.85rem; }
+
+  /* Dialogs */
+  dialog { border: 0; padding: 0; background: transparent; width: calc(100% - 32px); max-width: 960px; max-height: calc(100% - 32px); color: var(--ink); }
+  dialog::backdrop { background: rgba(5, 4, 20, 0.78); backdrop-filter: blur(6px); }
+  .sheet { background: #120d2e; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .sheet-pad { padding: 20px; }
+  .x { position: absolute; right: 12px; top: 12px; z-index: 3; background: rgba(8, 6, 28, 0.82); }
+  .stage { position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: #000; }
+  .stage video { width: 100%; height: 100%; display: block; background: #000; }
+  .stage .none { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--muted); }
+  .watch-grid { display: grid; gap: 22px; padding: 20px; }
+  @media (min-width: 760px) { .watch-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+  .watch-grid h2 { font-size: 1.4rem; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .meta { color: var(--sakura); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin: 0 0 12px; }
+  .desc { color: #ddd6f1; margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+  .eps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .ep {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    text-align: left;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.05);
+    cursor: pointer;
+  }
+  .ep:hover { background: rgba(255, 255, 255, 0.1); }
+  .ep.on { border-color: var(--sakura); background: rgba(255, 143, 184, 0.14); }
+  .ep b { font-family: var(--font-display); font-size: 0.8rem; color: var(--sakura); flex: none; }
+  .ep span { min-width: 0; overflow-wrap: anywhere; }
+  h3.sub { font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .admin-box { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
+
+  form.fields { display: grid; gap: 14px; }
+  .row2 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+  label { display: grid; gap: 6px; font-size: 0.85rem; font-weight: 700; color: #e6dffa; min-width: 0; }
+  label small { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=number], input[type=password], select, textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.07);
+    min-width: 0;
+  }
+  select option { background: #1a1440; color: var(--ink); }
+  textarea { min-height: 96px; resize: vertical; }
+  input[type=file] { width: 100%; min-width: 0; padding: 8px; border-radius: 10px; border: 1px dashed rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.04); }
+  input[type=file]::file-selector-button { margin-right: 12px; padding: 6px 14px; border-radius: 999px; border: 0; background: var(--sakura); color: #230a1d; font-weight: 700; cursor: pointer; }
+  .status { min-height: 1.4em; margin: 0; font-size: 0.9rem; color: var(--muted); }
+  .status.err { color: var(--danger); }
+  .bar { height: 3px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 35%; background: var(--sakura); animation: slide 1.1s ease-in-out infinite alternate; }
+  @keyframes slide { from { margin-left: 0; } to { margin-left: 65%; } }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 60;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--moon);
+    color: #2a1b05;
+    font-weight: 700;
+    max-width: calc(100% - 32px);
+  }
+</style>
+
+</head>
+<body>
+<div class="scene" aria-hidden="true">
+  <svg id="art" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#050518"/>
+        <stop offset="0.4" stop-color="#1c1150"/>
+        <stop offset="0.7" stop-color="#6a2b7a"/>
+        <stop offset="0.92" stop-color="#f06b8e"/>
+        <stop offset="1" stop-color="#ffb08a"/>
+      </linearGradient>
+      <radialGradient id="moonGlow">
+        <stop offset="0" stop-color="#ffe9b8" stop-opacity="0.55"/>
+        <stop offset="0.4" stop-color="#ffd6e8" stop-opacity="0.18"/>
+        <stop offset="1" stop-color="#ffd6e8" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="moonFace" cx="0.38" cy="0.35" r="0.8">
+        <stop offset="0" stop-color="#fffaf0"/>
+        <stop offset="1" stop-color="#ffdfa0"/>
+      </radialGradient>
+      <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
+      <filter id="soft2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <g id="stars"></g>
+    <circle cx="1180" cy="270" r="380" fill="url(#moonGlow)"/>
+    <circle cx="1180" cy="270" r="118" fill="url(#moonFace)"/>
+    <g fill="#f0c986" opacity="0.4">
+      <circle cx="1145" cy="240" r="22"/>
+      <circle cx="1218" cy="300" r="15"/>
+      <circle cx="1160" cy="318" r="9"/>
+      <circle cx="1222" cy="226" r="7"/>
+    </g>
+    <g filter="url(#soft)" opacity="0.55">
+      <ellipse cx="920" cy="455" rx="380" ry="30" fill="#ff9fc2"/>
+      <ellipse cx="1380" cy="420" rx="300" ry="26" fill="#d596ff"/>
+      <ellipse cx="420" cy="500" rx="340" ry="26" fill="#ff8fb8"/>
+    </g>
+    <path d="M0 640 L120 560 L240 620 L380 520 L520 610 L660 540 L820 630 L980 560 L1140 640 L1300 570 L1460 630 L1600 580 L1600 900 L0 900Z" fill="#3a1f66" opacity="0.92"/>
+    <path d="M0 720 C200 650 360 690 560 700 C780 712 900 640 1120 670 C1320 700 1460 680 1600 650 L1600 900 L0 900Z" fill="#241247"/>
+    <g id="city" fill="#150b2e"></g>
+    <path d="M0 790 C150 770 330 775 470 800 C640 830 900 862 1200 858 C1400 855 1500 848 1600 852 L1600 900 L0 900Z" fill="#0d0720"/>
+    <g fill="#0d0720">
+      <rect x="196" y="668" width="14" height="130" rx="2"/>
+      <rect x="298" y="668" width="14" height="130" rx="2"/>
+      <path d="M150 662 Q254 640 360 662 L350 682 Q254 664 160 682Z"/>
+      <rect x="186" y="702" width="136" height="10"/>
+      <rect x="244" y="672" width="10" height="30"/>
+    </g>
+    <g id="branch">
+      <path d="M-30 110 C110 140 210 92 350 130 S 560 196 660 150" fill="none" stroke="#1a0a24" stroke-width="12" stroke-linecap="round"/>
+      <path d="M200 112 C250 70 300 60 340 30" fill="none" stroke="#1a0a24" stroke-width="7" stroke-linecap="round"/>
+      <path d="M430 160 C470 200 520 230 540 268" fill="none" stroke="#1a0a24" stroke-width="6" stroke-linecap="round"/>
+      <g id="blossoms"></g>
+    </g>
+  </svg>
+</div>
+<div class="petals" id="petals" aria-hidden="true"></div>
+
+<div class="page">
+  <header class="top">
+    <div class="wrap">
+      <a class="logo" href="#top" aria-label="Tsuki Anime home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#ffe9b8"/><circle cx="22" cy="12" r="11" fill="#120d2e"/></svg>
+        <b>TSUKI</b><span>Anime</span>
+      </a>
+      <div class="search"><input id="search" type="text" placeholder="Search titles or genres" aria-label="Search anime"></div>
+      <button class="btn primary admin-only" id="openAdd" type="button" hidden>Upload</button>
+      <button class="btn" id="login" type="button">Admin login</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">Tsuki means moon</p>
+        <h1>Watch anime under the <em>moon</em>.</h1>
+        <p class="lede">Your own anime library, open all night. Pick a title and press play.</p>
+        <div class="cta">
+          <a class="btn primary" href="#library">Browse the library</a>
+          <button class="btn admin-only" id="openAdd2" type="button" hidden>Upload anime</button>
+        </div>
+        <p class="stats" id="stats">Loading library…</p>
+      </div>
+    </section>
+
+    <section class="library" id="library">
+      <div class="wrap">
+        <div class="lib-head">
+          <h2>Library</h2>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Filter by genre"></div>
+        <div class="grid" id="grid"></div>
+        <p class="note" id="libNote" hidden></p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Tsuki Anime</span>
+      <span>Best format: MP4 (H.264 video, AAC audio). Any file size.</span>
+    </div>
+  </footer>
+</div>
+
+<dialog id="watch" aria-label="Anime details">
+  <div class="sheet" style="position:relative">
+    <button class="btn x" id="closeWatch" type="button">Close</button>
+    <div class="stage">
+      <video id="player" controls playsinline preload="metadata"></video>
+      <div class="none" id="noVideo">No videos uploaded yet.</div>
+    </div>
+    <div class="watch-grid">
+      <div>
+        <h2 id="wTitle"></h2>
+        <p class="meta" id="wMeta"></p>
+        <p class="desc" id="wDesc"></p>
+      </div>
+      <div>
+        <h3 class="sub">Videos</h3>
+        <ul class="eps" id="eps"></ul>
+        <div class="admin-box admin-only" id="adminBox" hidden>
+          <form class="fields" id="epForm">
+            <h3 class="sub" style="margin:0">Add another video</h3>
+            <label for="epTitle">Video title <small>optional</small>
+              <input id="epTitle" type="text" placeholder="e.g. Episode 2">
+            </label>
+            <label for="epFile">Video file <small>MP4 works best, any size</small>
+              <input id="epFile" type="file" accept="video/*,.mkv">
+            </label>
+            <button class="btn primary" id="epSubmit" type="submit">Upload video</button>
+            <div class="bar" id="epBar" hidden><i></i></div>
+            <p class="status" id="epStatus" role="status"></p>
+          </form>
+          <button class="btn danger" id="delBtn" type="button">Delete this title</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="add" aria-label="Upload anime">
+  <div class="sheet">
+    <div class="sheet-pad">
+      <h2 style="margin-bottom:6px">Upload anime</h2>
+      <p class="status" style="margin-bottom:16px">Add a new title with a cover and a video. For a movie, upload the whole film as the video. For a series, add more episodes later.</p>
+      <form class="fields" id="addForm">
+        <label for="aTitle">Title
+          <input id="aTitle" type="text" required maxlength="120" placeholder="Anime title">
+        </label>
+        <div class="row2">
+          <label for="aGenre">Genre
+            <select id="aGenre"></select>
+          </label>
+          <label for="aYear">Year <small>optional</small>
+            <input id="aYear" type="number" min="1960" max="2100" placeholder="2024">
+          </label>
+        </div>
+        <label for="aDesc">Description <small>optional</small>
+          <textarea id="aDesc" maxlength="1200" placeholder="What is this anime about?"></textarea>
+        </label>
+        <div class="row2">
+          <label for="aCover">Cover image <small>JPG, PNG or WebP</small>
+            <input id="aCover" type="file" accept="image/jpeg,image/png,image/webp">
+          </label>
+          <label for="aVideo">Video <small>full movie or first episode</small>
+            <input id="aVideo" type="file" accept="video/*,.mkv">
+          </label>
+        </div>
+        <label for="aEpTitle">Video title <small>optional, e.g. Full movie</small>
+          <input id="aEpTitle" type="text" maxlength="120" placeholder="Full movie">
+        </label>
+        <div class="cta">
+          <button class="btn primary" id="aSubmit" type="submit">Publish to library</button>
+          <button class="btn" id="aCancel" type="button">Cancel</button>
+        </div>
+        <div class="bar" id="aBar" hidden><i></i></div>
+        <p class="status" id="aStatus" role="status"></p>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="loginDlg" aria-label="Admin login" style="max-width:420px">
+  <div class="sheet">
+    <div class="sheet-pad">
+      <h2 style="margin-bottom:6px">Admin login</h2>
+      <p class="status" style="margin-bottom:16px">Only the site owner can upload or delete. Visitors can browse and watch without logging in.</p>
+      <form class="fields" id="loginForm">
+        <label for="lPass">Admin password
+          <input id="lPass" type="password" autocomplete="current-password" required>
+        </label>
+        <div class="cta">
+          <button class="btn primary" type="submit">Log in</button>
+          <button class="btn" id="lCancel" type="button">Cancel</button>
+        </div>
+        <p class="status" id="lStatus" role="status"></p>
+      </form>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var NS = 'http://www.w3.org/2000/svg';
+  var GENRES = ['Action', 'Adventure', 'Comedy', 'Drama', 'Fantasy', 'Horror', 'Mystery', 'Romance', 'Sci-Fi', 'Slice of Life', 'Sports', 'Supernatural'];
+
+  /* ---------- Background scene ---------- */
+  function rng(seed) { var s = seed; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+  function svgEl(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    parent.appendChild(e);
+    return e;
+  }
+  (function buildScene() {
+    var r = rng(7);
+    var stars = $('#stars');
+    for (var i = 0; i < 150; i++) {
+      var c = svgEl('circle', { cx: (r() * 1600).toFixed(1), cy: (r() * 520).toFixed(1), r: (0.6 + r() * 1.5).toFixed(2), fill: '#fff' }, stars);
+      c.setAttribute('class', 'star');
+      c.style.animationDelay = (r() * 4).toFixed(2) + 's';
+      c.style.animationDuration = (2 + r() * 3).toFixed(2) + 's';
+    }
+    var city = $('#city');
+    var x = 690;
+    while (x < 1600) {
+      var w = 34 + Math.floor(r() * 46);
+      var near = 1 - Math.abs(x - 1250) / 700;
+      var h = 50 + Math.floor((r() * 120 + near * 90));
+      var top = 846 - h;
+      svgEl('rect', { x: x, y: top, width: w, height: h + 60 }, city);
+      if (r() > 0.7) svgEl('rect', { x: x + w / 2 - 1.5, y: top - 26, width: 3, height: 26 }, city);
+      var cols = Math.max(2, Math.floor(w / 12)), rows = Math.floor(h / 16);
+      for (var cx = 0; cx < cols; cx++) {
+        for (var cy = 0; cy < rows; cy++) {
+          if (r() > 0.68) {
+            svgEl('rect', { x: x + 6 + cx * 11, y: top + 8 + cy * 14, width: 5, height: 7, fill: r() > 0.3 ? '#ffd98a' : '#ffb3d0', opacity: (0.55 + r() * 0.4).toFixed(2) }, city);
+          }
+        }
+      }
+      x += w + 2 + Math.floor(r() * 10);
+    }
+    var bl = $('#blossoms');
+    var pts = [[20, 118], [110, 134], [210, 108], [320, 126], [430, 160], [540, 180], [640, 152], [290, 52], [340, 34], [520, 258], [250, 90]];
+    var colors = ['#ffb7d1', '#ff9ec3', '#ffd3e4', '#ff86b4'];
+    var back = svgEl('g', { filter: 'url(#soft2)', opacity: '0.7' }, bl);
+    pts.forEach(function (p, i) {
+      svgEl('circle', { cx: p[0] + (r() - 0.5) * 40, cy: p[1] + (r() - 0.5) * 40, r: 26 + r() * 18, fill: colors[i % 4] }, back);
+      for (var n = 0; n < 8; n++) {
+        svgEl('circle', {
+          cx: (p[0] + (r() - 0.5) * 90).toFixed(1),
+          cy: (p[1] + (r() - 0.3) * 70).toFixed(1),
+          r: (6 + r() * 9).toFixed(1),
+          fill: colors[Math.floor(r() * 4)],
+          opacity: (0.7 + r() * 0.3).toFixed(2)
+        }, bl);
+      }
+    });
+    function fit() {
+      var a = window.innerWidth / Math.max(1, window.innerHeight);
+      $('#art').setAttribute('viewBox', a < 0.9 ? '820 0 780 900' : '0 0 1600 900');
+    }
+    fit();
+    window.addEventListener('resize', fit);
+    var pr = rng(21), pe = $('#petals');
+    for (var p = 0; p < 22; p++) {
+      var s = document.createElement('span');
+      s.className = 'petal';
+      s.style.setProperty('--x', (pr() * 100).toFixed(1) + 'vw');
+      s.style.setProperty('--s', (9 + pr() * 11).toFixed(0) + 'px');
+      s.style.setProperty('--d', (11 + pr() * 12).toFixed(1) + 's');
+      s.style.setProperty('--delay', (-pr() * 20).toFixed(1) + 's');
+      s.style.setProperty('--drift', ((pr() - 0.3) * 220).toFixed(0) + 'px');
+      pe.appendChild(s);
+    }
+  })();
+
+    /* ---------- State ---------- */
+  var items = [], loaded = false, filter = 'All', query = '';
+  var currentId = null, currentEpKey = null, busy = false, isAdmin = false;
+  var pw = '';
+  try { pw = sessionStorage.getItem('tsuki_pw') || ''; } catch (e) { /* storage blocked */ }
+
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function hue(str) {
+    var n = 0;
+    for (var i = 0; i < str.length; i++) n = (n * 31 + str.charCodeAt(i)) >>> 0;
+    return n % 360;
+  }
+  function initials(title) {
+    return title.trim().split(/\s+/).slice(0, 2).map(function (x) { return x.charAt(0).toUpperCase(); }).join('');
+  }
+  function epsOf(it) {
+    return (it.episodes || []).slice().sort(function (a, b) { return a.n - b.n; });
+  }
+  function fmtBytes(n) {
+    var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (i >= 2 ? n.toFixed(1) : Math.round(n)) + ' ' + u[i];
+  }
+  function toast(msg) {
+    var t = $('#toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { t.hidden = true; }, 3200);
+  }
+  function setStatus(el, msg, err) {
+    el.textContent = msg || '';
+    el.className = 'status' + (err ? ' err' : '');
+  }
+  function errText(e) {
+    var m = {
+      unauthorized: 'Wrong or missing admin password. Log in again.',
+      blocked: 'Too many wrong passwords. Wait ten minutes and try again.',
+      too_large: 'That file is larger than this server allows. The server owner can raise MAX_UPLOAD_GB.',
+      unsupported_type: 'Unsupported file type. Use MP4 (best), WebM, MKV or MOV for video and JPG, PNG or WebP for covers.',
+      network: 'The connection dropped during the upload. Check your internet and try again.',
+      empty_file: 'That file is empty.'
+    };
+    var c = e && e.code;
+    return m[c] || ('Something went wrong' + (e && e.message ? ': ' + e.message : '.'));
+  }
+  function setAdmin(on) {
+    isAdmin = on;
+    document.querySelectorAll('.admin-only').forEach(function (e) { e.hidden = !on; });
+    $('#login').textContent = on ? 'Log out' : 'Admin login';
+  }
+  function showProgress(bar, pct) {
+    var i = bar.firstElementChild;
+    if (pct == null) { i.style.cssText = ''; return; }
+    i.style.animation = 'none';
+    i.style.marginLeft = '0';
+    i.style.width = pct + '%';
+  }
+  window.addEventListener('beforeunload', function (e) {
+    if (busy) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  /* ---------- Server calls ---------- */
+  function api(method, url, body) {
+    var opts = { method: method, headers: { 'x-admin-password': pw } };
+    if (body) { opts.headers['content-type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    return fetch(url, opts).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) throw { code: r.status === 401 ? 'unauthorized' : r.status === 429 ? 'blocked' : (j.error || 'http_' + r.status), message: j.message };
+        return j;
+      });
+    });
+  }
+  function uploadFile(file, kind, label, st, bar) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('PUT', '/api/upload?kind=' + kind + '&name=' + encodeURIComponent(file.name));
+      xhr.setRequestHeader('x-admin-password', pw);
+      xhr.setRequestHeader('content-type', 'application/octet-stream');
+      xhr.upload.onprogress = function (e) {
+        if (!e.lengthComputable) return;
+        var pct = Math.round(e.loaded / e.total * 100);
+        showProgress(bar, pct);
+        setStatus(st, label + ' ' + pct + '%  (' + fmtBytes(e.loaded) + ' of ' + fmtBytes(e.total) + ')');
+      };
+      xhr.onload = function () {
+        var body = {};
+        try { body = JSON.parse(xhr.responseText); } catch (x) { /* not json */ }
+        if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+        else reject({ code: xhr.status === 401 ? 'unauthorized' : xhr.status === 429 ? 'blocked' : (body.error || 'http_' + xhr.status), message: body.message });
+      };
+      xhr.onerror = function () { reject({ code: 'network' }); };
+      xhr.send(file);
+    });
+  }
+  function refresh() {
+    return fetch('/api/library', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (list) {
+        items = list;
+        loaded = true;
+        $('#libNote').hidden = true;
+        render();
+        if (currentId) fillWatch();
+      })
+      .catch(function () {
+        loaded = true;
+        var n = $('#libNote');
+        n.textContent = 'Cannot reach the server. Reload to try again.';
+        n.hidden = false;
+        render();
+      });
+  }
+
+  /* ---------- Library grid ---------- */
+  function render() {
+    var eps = 0;
+    items.forEach(function (i) { eps += (i.episodes || []).length; });
+    $('#stats').textContent = loaded
+      ? (items.length + (items.length === 1 ? ' title' : ' titles') + ' · ' + eps + (eps === 1 ? ' video' : ' videos'))
+      : 'Loading library…';
+
+    var genres = [];
+    items.forEach(function (i) { if (i.genre && genres.indexOf(i.genre) < 0) genres.push(i.genre); });
+    genres.sort();
+    if (filter !== 'All' && genres.indexOf(filter) < 0) filter = 'All';
+    var chips = $('#chips');
+    chips.textContent = '';
+    if (genres.length > 1) {
+      ['All'].concat(genres).forEach(function (g) {
+        var b = h('button', 'chip', g);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(g === filter));
+        b.addEventListener('click', function () { filter = g; render(); });
+        chips.appendChild(b);
+      });
+    }
+
+    var q = query.trim().toLowerCase();
+    var list = items.filter(function (i) {
+      if (filter !== 'All' && i.genre !== filter) return false;
+      if (!q) return true;
+      return (i.title || '').toLowerCase().indexOf(q) >= 0 || (i.genre || '').toLowerCase().indexOf(q) >= 0;
+    });
+
+    var grid = $('#grid');
+    grid.textContent = '';
+    if (!loaded) {
+      for (var g = 0; g < 4; g++) grid.appendChild(h('div', 'ghost'));
+      return;
+    }
+    if (!items.length) {
+      var box = h('div', 'empty');
+      box.appendChild(h('h3', null, 'The library is empty'));
+      box.appendChild(h('p', null, isAdmin
+        ? 'Upload your first anime or movie with a cover and a video, and it appears here for everyone who opens this site.'
+        : 'Nothing has been added yet. Check back soon.'));
+      var ub = h('button', 'btn primary', isAdmin ? 'Upload your first anime' : 'Admin login');
+      ub.type = 'button';
+      ub.addEventListener('click', function () { if (isAdmin) openAdd(); else openLogin(); });
+      box.appendChild(ub);
+      grid.appendChild(box);
+      for (var k = 0; k < 4; k++) grid.appendChild(h('div', 'ghost'));
+      return;
+    }
+    if (!list.length) {
+      var none = h('div', 'empty');
+      none.appendChild(h('h3', null, 'No matches'));
+      none.appendChild(h('p', null, 'Try a different title, or clear the genre filter.'));
+      grid.appendChild(none);
+      return;
+    }
+    list.forEach(function (it) {
+      var card = h('button', 'card');
+      card.type = 'button';
+      var p = h('div', 'poster');
+      p.style.setProperty('--h', String(hue(it.title || '')));
+      p.appendChild(h('div', 'ini', initials(it.title || '?')));
+      if (it.coverFile) {
+        var img = document.createElement('img');
+        img.alt = '';
+        img.loading = 'lazy';
+        img.src = '/media/' + it.coverFile;
+        img.addEventListener('error', function () { img.remove(); });
+        p.appendChild(img);
+      }
+      var n = (it.episodes || []).length;
+      p.appendChild(h('span', 'badge', n ? (n === 1 ? '1 video' : n + ' eps') : 'Soon'));
+      p.appendChild(h('span', 'play'));
+      card.appendChild(p);
+      card.appendChild(h('h3', null, it.title || 'Untitled'));
+      card.appendChild(h('p', null, [it.genre, it.year].filter(Boolean).join(' · ')));
+      card.addEventListener('click', function () { openWatch(it.id); });
+      grid.appendChild(card);
+    });
+  }
+
+  /* ---------- Watch dialog ---------- */
+  var watch = $('#watch'), player = $('#player');
+  var noVideoDefault = 'No videos uploaded yet.';
+  function playEp(it, ep) {
+    currentEpKey = it.id + ':' + ep.file;
+    $('#noVideo').hidden = true;
+    $('#noVideo').textContent = noVideoDefault;
+    player.hidden = false;
+    player.src = '/media/' + ep.file;
+    var pr = player.play();
+    if (pr && pr.catch) pr.catch(function () {});
+    fillEps(it);
+  }
+  player.addEventListener('error', function () {
+    if (!player.getAttribute('src')) return;
+    var n = $('#noVideo');
+    n.textContent = 'Your browser cannot play this file. Convert it to MP4 (H.264 video, AAC audio) and upload it again.';
+    n.hidden = false;
+  });
+  function fillEps(it) {
+    var ul = $('#eps');
+    ul.textContent = '';
+    var list = epsOf(it);
+    if (!list.length) {
+      var li0 = h('li', null, 'No videos yet.');
+      li0.style.color = 'var(--muted)';
+      ul.appendChild(li0);
+      return;
+    }
+    list.forEach(function (ep) {
+      var li = document.createElement('li');
+      var b = h('button', 'ep' + (currentEpKey === it.id + ':' + ep.file ? ' on' : ''));
+      b.type = 'button';
+      b.appendChild(h('b', null, '#' + ep.n));
+      b.appendChild(h('span', null, (ep.title || ('Episode ' + ep.n)) + (ep.size ? '  ·  ' + fmtBytes(ep.size) : '')));
+      b.addEventListener('click', function () { playEp(it, ep); });
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+  }
+  function fillWatch() {
+    var it = items.filter(function (i) { return i.id === currentId; })[0];
+    if (!it) { if (watch.open) watch.close(); return; }
+    var n = (it.episodes || []).length;
+    $('#wTitle').textContent = it.title || 'Untitled';
+    $('#wMeta').textContent = [it.genre, it.year, n + (n === 1 ? ' video' : ' videos')].filter(Boolean).join(' · ');
+    $('#wDesc').textContent = it.description || 'No description yet.';
+    var list = epsOf(it);
+    var has = list.some(function (e) { return currentEpKey === it.id + ':' + e.file; });
+    if (!has) {
+      currentEpKey = null;
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      player.hidden = !!list.length ? false : true;
+      $('#noVideo').textContent = noVideoDefault;
+      $('#noVideo').hidden = !!list.length;
+    }
+    fillEps(it);
+    $('#adminBox').hidden = !isAdmin;
+  }
+  function openWatch(id) {
+    currentId = id;
+    currentEpKey = null;
+    setStatus($('#epStatus'), '');
+    var d = $('#delBtn');
+    d.textContent = 'Delete this title';
+    d.classList.remove('armed');
+    fillWatch();
+    var it = items.filter(function (i) { return i.id === id; })[0];
+    var list = it ? epsOf(it) : [];
+    if (list.length) {
+      $('#noVideo').hidden = true;
+      player.hidden = false;
+      player.src = '/media/' + list[0].file;
+      currentEpKey = it.id + ':' + list[0].file;
+      fillEps(it);
+    }
+    watch.showModal();
+  }
+  function closeWatch() { if (watch.open) watch.close(); }
+  watch.addEventListener('close', function () { player.pause(); currentId = null; });
+  watch.addEventListener('click', function (e) { if (e.target === watch) closeWatch(); });
+  $('#closeWatch').addEventListener('click', closeWatch);
+
+  $('#epForm').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    if (busy || !isAdmin) return;
+    var st = $('#epStatus'), btn = $('#epSubmit'), bar = $('#epBar');
+    var file = $('#epFile').files[0];
+    if (!file) { setStatus(st, 'Choose a video file first.', true); return; }
+    var it = items.filter(function (i) { return i.id === currentId; })[0];
+    if (!it) return;
+    busy = true; btn.disabled = true; bar.hidden = false;
+    try {
+      var r = await uploadFile(file, 'video', 'Uploading video', st, bar);
+      setStatus(st, 'Saving…');
+      await api('POST', '/api/anime/' + it.id + '/episodes', { title: $('#epTitle').value.trim(), file: r.file });
+      $('#epForm').reset();
+      await refresh();
+      setStatus(st, 'Added.');
+    } catch (e) {
+      setStatus(st, errText(e), true);
+    } finally {
+      busy = false; btn.disabled = false; bar.hidden = true; showProgress(bar, null);
+    }
+  });
+
+  var delTimer;
+  $('#delBtn').addEventListener('click', async function () {
+    var b = this;
+    if (!b.classList.contains('armed')) {
+      b.classList.add('armed');
+      b.textContent = 'Click again to delete for good';
+      clearTimeout(delTimer);
+      delTimer = setTimeout(function () { b.classList.remove('armed'); b.textContent = 'Delete this title'; }, 4000);
+      return;
+    }
+    if (busy || !isAdmin) return;
+    var it = items.filter(function (i) { return i.id === currentId; })[0];
+    if (!it) return;
+    busy = true;
+    try {
+      await api('DELETE', '/api/anime/' + it.id);
+      closeWatch();
+      await refresh();
+      toast('Deleted ' + (it.title || 'title'));
+    } catch (e) {
+      setStatus($('#epStatus'), errText(e), true);
+    } finally {
+      busy = false;
+    }
+  });
+
+  /* ---------- Upload dialog ---------- */
+  var add = $('#add');
+  var sel = $('#aGenre');
+  GENRES.forEach(function (g) { var o = document.createElement('option'); o.value = g; o.textContent = g; sel.appendChild(o); });
+  function openAdd() {
+    setStatus($('#aStatus'), '');
+    add.showModal();
+  }
+  $('#openAdd').addEventListener('click', openAdd);
+  $('#openAdd2').addEventListener('click', openAdd);
+  $('#aCancel').addEventListener('click', function () { if (!busy) add.close(); });
+  add.addEventListener('click', function (e) { if (e.target === add && !busy) add.close(); });
+  add.addEventListener('cancel', function (e) { if (busy) e.preventDefault(); });
+
+  $('#addForm').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    if (busy || !isAdmin) return;
+    var st = $('#aStatus'), btn = $('#aSubmit'), bar = $('#aBar');
+    var title = $('#aTitle').value.trim();
+    if (!title) { setStatus(st, 'Enter a title.', true); return; }
+    busy = true; btn.disabled = true; bar.hidden = false;
+    var body = {
+      title: title,
+      genre: $('#aGenre').value,
+      year: Number($('#aYear').value) || null,
+      description: $('#aDesc').value.trim(),
+      videoTitle: $('#aEpTitle').value.trim()
+    };
+    try {
+      var cover = $('#aCover').files[0], vid = $('#aVideo').files[0];
+      if (cover) {
+        body.coverFile = (await uploadFile(cover, 'cover', 'Uploading cover', st, bar)).file;
+        showProgress(bar, null);
+      }
+      if (vid) {
+        body.videoFile = (await uploadFile(vid, 'video', 'Uploading video', st, bar)).file;
+      }
+      setStatus(st, 'Saving…');
+      await api('POST', '/api/anime', body);
+      $('#addForm').reset();
+      add.close();
+      await refresh();
+      toast(title + ' is now in the library');
+      location.hash = 'library';
+    } catch (e) {
+      setStatus(st, errText(e), true);
+    } finally {
+      busy = false; btn.disabled = false; bar.hidden = true; showProgress(bar, null);
+    }
+  });
+
+  /* ---------- Admin login ---------- */
+  var loginDlg = $('#loginDlg');
+  function openLogin() { setStatus($('#lStatus'), ''); loginDlg.showModal(); $('#lPass').focus(); }
+  $('#login').addEventListener('click', function () {
+    if (isAdmin) {
+      pw = '';
+      try { sessionStorage.removeItem('tsuki_pw'); } catch (e) { /* ignore */ }
+      setAdmin(false);
+      render();
+      toast('Logged out');
+    } else {
+      openLogin();
+    }
+  });
+  $('#lCancel').addEventListener('click', function () { loginDlg.close(); });
+  loginDlg.addEventListener('click', function (e) { if (e.target === loginDlg) loginDlg.close(); });
+  $('#loginForm').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var tried = $('#lPass').value;
+    var prev = pw;
+    pw = tried;
+    try {
+      await api('POST', '/api/login');
+      try { sessionStorage.setItem('tsuki_pw', pw); } catch (e) { /* ignore */ }
+      $('#lPass').value = '';
+      loginDlg.close();
+      setAdmin(true);
+      render();
+      toast('Logged in');
+    } catch (e) {
+      pw = prev;
+      setStatus($('#lStatus'), errText(e), true);
+    }
+  });
+
+  $('#search').addEventListener('input', function (e) { query = e.target.value; render(); });
+
+  /* ---------- Start ---------- */
+  render();
+  refresh();
+  if (pw) {
+    api('POST', '/api/login').then(function () { setAdmin(true); render(); }).catch(function () {
+      pw = '';
+      try { sessionStorage.removeItem('tsuki_pw'); } catch (e) { /* ignore */ }
+    });
+  }
+})();
+</script>
+</body>
+</html>
